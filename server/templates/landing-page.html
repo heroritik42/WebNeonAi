@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Neon Assistant — API Server</title>
+<style>
+  body { margin:0; background:#05060f; color:#e8eaf6; font-family:sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  .card { background:#0a0d1a; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:40px; max-width:480px; text-align:center; }
+  h1 { font-size:1.6rem; background:linear-gradient(90deg,#b44fff,#00d4ff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin:0 0 8px; }
+  p { color:rgba(232,234,246,0.5); margin:0 0 24px; }
+  .badge { display:inline-flex; align-items:center; gap:8px; background:rgba(0,255,179,0.1); border:1px solid rgba(0,255,179,0.3); border-radius:20px; padding:6px 16px; font-size:0.8rem; color:#00ffb3; margin-bottom:24px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#00ffb3; }
+  code { display:block; background:rgba(255,255,255,0.05); border-radius:8px; padding:8px 14px; font-size:0.85rem; color:#00d4ff; margin:6px 0; text-align:left; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>NEON ASSISTANT</h1>
+  <div class="badge"><div class="dot"></div> API SERVER ONLINE</div>
+  <p>Backend API for the Neon Assistant Android app</p>
+  <code>POST /api/voice/transcribe</code>
+  <code>POST /api/voice/command</code>
+  <code>GET  /api/weather?lat=&lon=</code>
+  <code>GET  /api/music/search?q=</code>
+</div>
+</body>
+</html>
