@@ -172,7 +172,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await rec.startAsync();
       recordingRef.current = rec;
       setVoiceState('recording');
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      if (Platform.OS !== 'web') await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     } catch (e: any) {
       console.error('startRecording error', e);
       setVoiceState('error');
@@ -233,15 +233,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const command = await res.json();
       await executeCommand(text, command);
     } catch (e: any) {
-      console.error('processTextCommand error', e);
+      const msg = e?.message || String(e) || 'Unknown error';
+      console.error('processTextCommand error:', msg, e);
       setVoiceState('error');
-      addCommand(text, 'Failed to process command', false);
+      addCommand(text, `Error: ${msg}`, false);
       setTimeout(() => setVoiceState('idle'), 2000);
     }
   }, []);
 
   const executeCommand = async (text: string, cmd: any) => {
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (Platform.OS !== 'web') {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
     switch (cmd.type) {
       case 'play_music': {
         addCommand(text, `Playing: ${cmd.query}`, true);
@@ -463,8 +466,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const data = await res.json();
         setWeather(data);
       }
-    } catch (e) {
-      console.error('refreshWeather error', e);
+    } catch (e: any) {
+      console.error('refreshWeather error:', e?.message || String(e), e);
     } finally {
       setWeatherLoading(false);
     }
