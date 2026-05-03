@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Neon Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #05060f;
+    --bg2: #0a0d1a;
+    --bg3: #0f1225;
+    --card: rgba(255,255,255,0.04);
+    --card-border: rgba(255,255,255,0.08);
+    --neon-pink: #ff2d9b;
+    --neon-blue: #00d4ff;
+    --neon-purple: #b44fff;
+    --neon-green: #00ffb3;
+    --text: #e8eaf6;
+    --text-dim: rgba(232,234,246,0.5);
+    --glow-pink: 0 0 20px rgba(255,45,155,0.5);
+    --glow-blue: 0 0 20px rgba(0,212,255,0.5);
+    --glow-purple: 0 0 20px rgba(180,79,255,0.5);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content:'';
+    position:fixed; inset:0; z-index:0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridMove 20s linear infinite;
+  }
+  @keyframes gridMove { 0%{background-position:0 0} 100%{background-position:40px 40px} }
+
+  body::after {
+    content:'';
+    position:fixed; inset:0; z-index:0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(180,79,255,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(0,212,255,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 60% 80%, rgba(255,45,155,0.06) 0%, transparent 40%);
+    pointer-events:none;
+  }
+
+  .wrap { position:relative; z-index:1; max-width:1400px; margin:0 auto; padding:16px; }
+
+  /* HEADER */
+  header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 12px 0 20px;
+    border-bottom: 1px solid var(--card-border);
+    margin-bottom: 16px;
+  }
+  .logo {
+    font-family:'Orbitron',monospace; font-size:1.6rem; font-weight:900;
+    background: linear-gradient(90deg, var(--neon-pink), var(--neon-blue));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    letter-spacing:3px;
+  }
+  .logo-sub { font-size:0.7rem; color:var(--text-dim); letter-spacing:4px; font-family:'Inter',sans-serif; margin-top:2px; }
+  .status-pill {
+    display:flex; align-items:center; gap:8px;
+    background: rgba(0,255,179,0.1); border:1px solid rgba(0,255,179,0.3);
+    border-radius:20px; padding:6px 16px; font-size:0.75rem; letter-spacing:2px;
+    color: var(--neon-green);
+  }
+  .status-dot {
+    width:8px; height:8px; border-radius:50%; background:var(--neon-green);
+    box-shadow: 0 0 8px var(--neon-green);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1; transform:scale(1)} 50%{opacity:0.5; transform:scale(0.8)} }
+
+  /* QUICK COMMANDS BAR */
+  .quick-bar {
+    display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;
+  }
+  .quick-cmd {
+    background: var(--card); border:1px solid var(--card-border);
+    border-radius:20px; padding:6px 14px; font-size:0.75rem; color:var(--text-dim);
+    cursor:pointer; transition:all 0.2s; font-family:'Rajdhani',sans-serif; letter-spacing:1px;
+  }
+  .quick-cmd:hover { border-color:var(--neon-blue); color:var(--neon-blue); box-shadow:var(--glow-blue); }
+
+  /* GRID LAYOUT */
+  .grid {
+    display:grid;
+    grid-template-columns: 160px 1fr 280px;
+    grid-template-rows: auto auto;
+    gap:14px;
+  }
+
+  /* SIDEBAR NAV */
+  .sidebar {
+    background: var(--card); border:1px solid var(--card-border);
+    border-radius:16px; padding:16px 12px;
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding:10px 12px; border-radius:10px; cursor:pointer;
+    font-size:0.8rem; letter-spacing:1px; color:var(--text-dim);
+    transition:all 0.2s; border:1px solid transparent;
+  }
+  .nav-item:hover { background:rgba(0,212,255,0.08); color:var(--neon-blue); border-color:rgba(0,212,255,0.2); }
+  .nav-item.active { background:rgba(180,79,255,0.15); color:var(--neon-purple); border-color:rgba(180,79,255,0.3); }
+  .nav-icon { font-size:1rem; width:20px; text-align:center; }
+
+  /* MAIN PANEL */
+  .main-panel {
+    background: var(--card); border:1px solid var(--card-border);
+    border-radius:16px; padding:24px;
+    display:flex; flex-direction:column; align-items:center;
+    position:relative; overflow:hidden;
+  }
+  .main-panel::before {
+    content:''; position:absolute; top:-50%; left:-50%;
+    width:200%; height:200%;
+    background: radial-gradient(circle at center, rgba(180,79,255,0.05) 0%, transparent 60%);
+    pointer-events:none;
+  }
+
+  .assistant-greeting { font-size:1.2rem; color:var(--text-dim); margin-bottom:4px; }
+  .assistant-name {
+    font-family:'Orbitron',monospace; font-size:1.5rem; font-weight:700;
+    background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    margin-bottom:20px;
+  }
+
+  /* ORB */
+  .orb-wrap { position:relative; width:180px; height:180px; margin-bottom:20px; }
+  .orb-ring {
+    position:absolute; inset:0; border-radius:50%;
+    border: 2px solid transparent;
+    animation: spin 3s linear infinite;
+  }
+  .orb-ring:nth-child(1) {
+    background: linear-gradient(var(--bg), var(--bg)) padding-box,
+                linear-gradient(135deg, var(--neon-pink), var(--neon-blue)) border-box;
+    animation-duration: 3s;
+  }
+  .orb-ring:nth-child(2) {
+    inset:12px;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box,
+                linear-gradient(225deg, var(--neon-purple), var(--neon-green)) border-box;
+    animation-duration: 2s; animation-direction:reverse;
+  }
+  @keyframes spin { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+  .orb-core {
+    position:absolute; inset:24px; border-radius:50%;
+    background: radial-gradient(circle at 35% 35%, rgba(0,212,255,0.3), rgba(180,79,255,0.2), rgba(5,6,15,0.9));
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    box-shadow: 0 0 40px rgba(180,79,255,0.3), inset 0 0 20px rgba(0,212,255,0.1);
+    transition: all 0.3s;
+  }
+  .orb-core:hover { box-shadow: 0 0 60px rgba(180,79,255,0.5), inset 0 0 30px rgba(0,212,255,0.2); }
+  .mic-icon { font-size:2rem; }
+  .orb-waves {
+    position:absolute; inset:-20px;
+    border-radius:50%; border:1px solid rgba(0,212,255,0.2);
+    animation: wavePulse 2s ease-in-out infinite;
+  }
+  .orb-waves:nth-child(5) { inset:-35px; animation-delay:0.5s; border-color:rgba(180,79,255,0.15); }
+  .orb-waves:nth-child(6) { inset:-50px; animation-delay:1s; border-color:rgba(255,45,155,0.1); }
+  @keyframes wavePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.3;transform:scale(1.05)} }
+
+  /* LISTENING STATUS */
+  .listen-status { font-size:0.85rem; color:var(--text-dim); letter-spacing:3px; margin-bottom:16px; display:flex; align-items:center; gap:6px; }
+  .listen-dots span { display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--neon-blue); margin:0 2px; animation:dotBounce 1.2s ease-in-out infinite; }
+  .listen-dots span:nth-child(2) { animation-delay:0.2s; }
+  .listen-dots span:nth-child(3) { animation-delay:0.4s; }
+  @keyframes dotBounce { 0%,100%{opacity:0.3;transform:translateY(0)} 50%{opacity:1;transform:translateY(-3px)} }
+
+  /* SUGGESTION PILLS */
+  .suggestions { font-size:0.75rem; color:var(--text-dim); margin-bottom:12px; letter-spacing:1px; }
+  .suggest-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; margin-bottom:16px; }
+  .suggest-btn {
+    background: var(--card); border:1px solid var(--card-border);
+    border-radius:10px; padding:10px 12px; cursor:pointer;
+    font-family:'Rajdhani',sans-serif; font-size:0.78rem; color:var(--text-dim);
+    display:flex; align-items:center; gap:8px; transition:all 0.2s; letter-spacing:0.5px;
+  }
+  .suggest-btn:hover { border-color:var(--neon-purple); color:var(--text); background:rgba(180,79,255,0.08); }
+  .suggest-btn .si { font-size:0.9rem; }
+
+  /* CHAT AREA */
+  .chat-area {
+    width:100%; max-height:200px; overflow-y:auto;
+    display:flex; flex-direction:column; gap:8px;
+    padding: 8px 0; margin-bottom:12px;
+    scrollbar-width:thin; scrollbar-color: rgba(180,79,255,0.3) transparent;
+  }
+  .msg { display:flex; gap:10px; align-items:flex-start; animation:msgIn 0.3s ease; }
+  @keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .msg.user { flex-direction:row-reverse; }
+  .msg-bubble {
+    max-width:75%; padding:10px 14px; border-radius:14px;
+    font-size:0.82rem; line-height:1.5;
+  }
+  .msg.neon .msg-bubble {
+    background: rgba(180,79,255,0.12); border:1px solid rgba(180,79,255,0.25);
+    border-bottom-left-radius:4px; color:var(--text);
+  }
+  .msg.user .msg-bubble {
+    background: rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.25);
+    border-bottom-right-radius:4px; color:var(--text);
+  }
+  .msg-av {
+    width:28px; height:28px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:0.8rem;
+    background:rgba(180,79,255,0.2); border:1px solid rgba(180,79,255,0.4);
+  }
+  .msg.user .msg-av { background:rgba(0,212,255,0.15); border-color:rgba(0,212,255,0.3); }
+
+  /* INPUT BAR */
+  .input-bar { display:flex; gap:10px; width:100%; }
+  .chat-input {
+    flex:1; background: rgba(255,255,255,0.04); border:1px solid var(--card-border);
+    border-radius:12px; padding:10px 16px; color:var(--text);
+    font-family:'Rajdhani',sans-serif; font-size:0.9rem; outline:none;
+    transition: border-color 0.2s;
+  }
+  .chat-input:focus { border-color: rgba(0,212,255,0.4); box-shadow: 0 0 10px rgba(0,212,255,0.1); }
+  .chat-input::placeholder { color:var(--text-dim); }
+  .send-btn {
+    background: linear-gradient(135deg, var(--neon-purple), var(--neon-pink));
+    border:none; border-radius:12px; width:42px; cursor:pointer;
+    font-size:1rem; display:flex; align-items:center; justify-content:center;
+    transition:all 0.2s; box-shadow: 0 0 15px rgba(180,79,255,0.3);
+  }
+  .send-btn:hover { box-shadow: 0 0 25px rgba(180,79,255,0.5); transform:scale(1.05); }
+
+  /* RIGHT PANEL */
+  .right-panel { display:flex; flex-direction:column; gap:14px; }
+  .widget {
+    background: var(--card); border:1px solid var(--card-border);
+    border-radius:16px; padding:16px;
+  }
+  .widget-title {
+    font-family:'Orbitron',monospace; font-size:0.65rem; font-weight:700;
+    letter-spacing:3px; color:var(--neon-blue); margin-bottom:12px;
+  }
+
+  /* WEATHER */
+  .weather-main { display:flex; align-items:center; justify-content:space-between; }
+  .weather-city { font-size:0.7rem; color:var(--text-dim); letter-spacing:2px; margin-bottom:6px; }
+  .weather-temp { font-family:'Orbitron',monospace; font-size:2rem; font-weight:700; color:var(--text); }
+  .weather-icon { font-size:2.5rem; }
+  .weather-desc { font-size:0.75rem; color:var(--text-dim); }
+  .weather-stats { display:flex; gap:12px; margin-top:10px; font-size:0.72rem; color:var(--text-dim); }
+  .weather-stat span { color:var(--neon-blue); }
+
+  /* EVENTS */
+  .event-item { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--card-border); }
+  .event-item:last-child { border:none; }
+  .event-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .event-time { font-size:0.72rem; color:var(--text-dim); width:60px; flex-shrink:0; }
+  .event-name { font-size:0.82rem; }
+
+  /* NOW PLAYING */
+  .np-track { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .np-art {
+    width:48px; height:48px; border-radius:8px; flex-shrink:0;
+    background: linear-gradient(135deg, var(--neon-purple), var(--neon-pink));
+    display:flex; align-items:center; justify-content:center; font-size:1.2rem;
+  }
+  .np-title { font-size:0.9rem; font-weight:600; }
+  .np-artist { font-size:0.75rem; color:var(--text-dim); }
+  .np-controls { display:flex; align-items:center; justify-content:center; gap:16px; margin-bottom:10px; }
+  .np-btn { background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:1rem; transition:color 0.2s; }
+  .np-btn.play {
+    width:36px; height:36px; border-radius:50%;
+    background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+    display:flex; align-items:center; justify-content:center;
+    color:white; font-size:0.9rem; box-shadow: var(--glow-pink);
+  }
+  .np-btn:hover { color:var(--neon-blue); }
+  .progress-bar { height:3px; background:rgba(255,255,255,0.1); border-radius:2px; }
+  .progress-fill { height:100%; width:55%; background: linear-gradient(90deg, var(--neon-pink), var(--neon-purple)); border-radius:2px; }
+  .progress-times { display:flex; justify-content:space-between; font-size:0.65rem; color:var(--text-dim); margin-top:4px; }
+
+  /* BOTTOM GRID */
+  .bottom-grid {
+    grid-column: 1 / -1;
+    display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;
+  }
+
+  /* SMART HOME */
+  .sh-items { display:flex; justify-content:space-around; }
+  .sh-item { text-align:center; cursor:pointer; transition:all 0.2s; }
+  .sh-icon-wrap {
+    width:52px; height:52px; border-radius:50%;
+    background: rgba(255,255,255,0.05); border:2px solid var(--card-border);
+    display:flex; align-items:center; justify-content:center; font-size:1.3rem;
+    margin: 0 auto 6px; transition:all 0.2s;
+  }
+  .sh-item.on .sh-icon-wrap { border-color: var(--neon-green); box-shadow: 0 0 12px rgba(0,255,179,0.3); }
+  .sh-item.warn .sh-icon-wrap { border-color: var(--neon-blue); box-shadow: 0 0 12px rgba(0,212,255,0.3); }
+  .sh-item.alert .sh-icon-wrap { border-color: var(--neon-pink); box-shadow: 0 0 12px rgba(255,45,155,0.3); }
+  .sh-label { font-size:0.65rem; color:var(--text-dim); letter-spacing:1px; }
+  .sh-state { font-size:0.72rem; font-weight:600; margin-top:2px; }
+  .sh-item.on .sh-state { color:var(--neon-green); }
+  .sh-item.warn .sh-state { color:var(--neon-blue); }
+  .sh-item.alert .sh-state { color:var(--neon-pink); }
+
+  /* SYSTEM STATUS */
+  .gauges { display:flex; justify-content:space-around; align-items:center; }
+  .gauge-wrap { text-align:center; }
+  .gauge {
+    width:70px; height:70px; position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .gauge svg { position:absolute; inset:0; transform:rotate(-90deg); }
+  .gauge-val { font-family:'Orbitron',monospace; font-size:0.85rem; font-weight:700; position:relative; z-index:1; }
+  .gauge-label { font-size:0.65rem; color:var(--text-dim); letter-spacing:1px; margin-top:4px; }
+
+  /* VOICE SETTINGS */
+  .vs-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--card-border); }
+  .vs-item:last-child { border:none; }
+  .vs-key { font-size:0.75rem; color:var(--text-dim); }
+  .vs-val { font-size:0.75rem; color:var(--neon-blue); cursor:pointer; }
+
+  /* LOADING */
+  .typing { display:flex; gap:4px; align-items:center; padding:4px 0; }
+  .typing span { width:6px; height:6px; border-radius:50%; background:var(--neon-purple); animation:typingBounce 1s ease-in-out infinite; }
+  .typing span:nth-child(2){animation-delay:0.15s}
+  .typing span:nth-child(3){animation-delay:0.3s}
+  @keyframes typingBounce { 0%,100%{transform:translateY(0);opacity:0.4} 50%{transform:translateY(-5px);opacity:1} }
+
+  /* MIC ACTIVE */
+  .orb-core.active { animation: orbPulse 0.5s ease-in-out infinite alternate; }
+  @keyframes orbPulse { from{box-shadow:0 0 40px rgba(180,79,255,0.3)} to{box-shadow:0 0 80px rgba(255,45,155,0.6)} }
+
+  /* RESPONSIVE */
+  @media(max-width:900px) {
+    .grid { grid-template-columns:1fr; }
+    .sidebar { flex-direction:row; flex-wrap:wrap; }
+    .bottom-grid { grid-template-columns:1fr; }
+    .right-panel { display:grid; grid-template-columns:1fr 1fr; }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:rgba(180,79,255,0.3); border-radius:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div>
+      <div class="logo">✦ NEON ASSISTANT</div>
+      <div class="logo-sub">FULL VOICE COMMAND CONTROL</div>
+    </div>
+    <div class="status-pill">
+      <div class="status-dot"></div>
+      VOICE ACTIVE
+    </div>
+  </header>
+
+  <!-- QUICK BAR -->
+  <div class="quick-bar">
+    <div class="quick-cmd" onclick="insertCmd('Open YouTube')">🎬 "Open YouTube"</div>
+    <div class="quick-cmd" onclick="insertCmd('Call John')">📞 "Call John"</div>
+    <div class="quick-cmd" onclick="insertCmd('Send message to Priya')">💬 "Send Message"</div>
+    <div class="quick-cmd" onclick="insertCmd('Play Arijit Singh song')">🎵 "Play Music"</div>
+    <div class="quick-cmd" onclick="insertCmd('What is the weather today?')">🌤 "Weather"</div>
+    <div class="quick-cmd" onclick="insertCmd('Set alarm for 7 AM tomorrow')">⏰ "Set Alarm"</div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="grid">
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+      <div class="nav-item active" onclick="setNav(this)"><span class="nav-icon">🏠</span>HOME</div>
+      <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">✅</span>TASKS</div>
+      <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">🎵</span>MEDIA</div>
+      <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">💬</span>COMMS</div>
+      <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">🏡</span>SMART HOME</div>
+      <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">⚙️</span>SETTINGS</div>
+      <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">📱</span>APPS</div>
+      <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">👤</span>PROFILE</div>
+    </nav>
+
+    <!-- MAIN PANEL -->
+    <div class="main-panel">
+      <div class="assistant-greeting">Hello, I'm your</div>
+      <div class="assistant-name">✦ Neon Assistant ✦</div>
+
+      <!-- ORB -->
+      <div class="orb-wrap">
+        <div class="orb-ring"></div>
+        <div class="orb-ring"></div>
+        <div class="orb-core" id="orbCore" onclick="toggleMic()" title="Click to speak">
+          <span class="mic-icon">🎙️</span>
+        </div>
+        <div class="orb-waves"></div>
+        <div class="orb-waves"></div>
+        <div class="orb-waves"></div>
+      </div>
+
+      <div class="listen-status" id="listenStatus">
+        Listening<div class="listen-dots"><span></span><span></span><span></span></div>
+      </div>
+
+      <!-- SUGGESTIONS -->
+      <div class="suggestions">YOU CAN SAY…</div>
+      <div class="suggest-grid">
+        <div class="suggest-btn" onclick="insertCmd('Open Instagram')"><span class="si">📸</span> Open Instagram</div>
+        <div class="suggest-btn" onclick="insertCmd('Call Mom')"><span class="si">📞</span> Call Mom</div>
+        <div class="suggest-btn" onclick="insertCmd('Set alarm for 7 AM')"><span class="si">⏰</span> Set an Alarm</div>
+        <div class="suggest-btn" onclick="insertCmd('Send email to Alex about meeting')"><span class="si">✉️</span> Send Email</div>
+        <div class="suggest-btn" onclick="insertCmd('Navigate to office')"><span class="si">🧭</span> Navigate to Office</div>
+        <div class="suggest-btn" onclick="insertCmd('Turn on living room light')"><span class="si">💡</span> Turn on Light</div>
+      </div>
+
+      <!-- CHAT -->
+      <div class="chat-area" id="chatArea"></div>
+
+      <!-- INPUT -->
+      <div class="input-bar">
+        <input class="chat-input" id="chatInput" placeholder='Press 🎙 or type a command… say "Hey Neon"' onkeydown="handleKey(event)"/>
+        <button class="send-btn" onclick="sendMsg()" title="Send">➤</button>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+
+      <!-- WEATHER -->
+      <div class="widget">
+        <div class="widget-title">⚡ WEATHER</div>
+        <div class="weather-city">BHOPAL, INDIA</div>
+        <div class="weather-main">
+          <div>
+            <div class="weather-temp" id="tempVal">--°</div>
+            <div class="weather-desc" id="weatherDesc">Loading…</div>
+          </div>
+          <div class="weather-icon" id="weatherIcon">🌤</div>
+        </div>
+        <div class="weather-stats">
+          <div>H: <span id="wHigh">--</span></div>
+          <div>L: <span id="wLow">--</span></div>
+          <div>💧 <span id="wHumidity">--%</span></div>
+        </div>
+      </div>
+
+      <!-- EVENTS -->
+      <div class="widget">
+        <div class="widget-title">📅 TODAY'S EVENTS</div>
+        <div class="event-item"><div class="event-dot" style="background:var(--neon-blue)"></div><div class="event-time">10:00 AM</div><div class="event-name">Team Meeting</div></div>
+        <div class="event-item"><div class="event-dot" style="background:var(--neon-purple)"></div><div class="event-time">01:30 PM</div><div class="event-name">Project Discussion</div></div>
+        <div class="event-item"><div class="event-dot" style="background:var(--neon-pink)"></div><div class="event-time">06:00 PM</div><div class="event-name">Gym Time</div></div>
+      </div>
+
+      <!-- NOW PLAYING -->
+      <div class="widget">
+        <div class="widget-title">🎵 NOW PLAYING</div>
+        <div class="np-track">
+          <div class="np-art">🎶</div>
+          <div>
+            <div class="np-title" id="npTitle">Dream It Possible</div>
+            <div class="np-artist" id="npArtist">Delacey</div>
+          </div>
+        </div>
+        <div class="np-controls">
+          <button class="np-btn" onclick="prevTrack()">⏮</button>
+          <button class="np-btn play" id="playBtn" onclick="togglePlay()">⏸</button>
+          <button class="np-btn" onclick="nextTrack()">⏭</button>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-times"><span id="progCur">1:45</span><span id="progEnd">3:24</span></div>
+      </div>
+
+    </div>
+
+    <!-- BOTTOM ROW -->
+    <div class="bottom-grid">
+
+      <!-- SMART HOME -->
+      <div class="widget">
+        <div class="widget-title">🏡 SMART HOME</div>
+        <div class="sh-items">
+          <div class="sh-item on" id="sh-light" onclick="toggleSH('light')">
+            <div class="sh-icon-wrap">💡</div>
+            <div class="sh-label">LIVING ROOM</div>
+            <div class="sh-state">ON</div>
+          </div>
+          <div class="sh-item warn" id="sh-ac" onclick="toggleSH('ac')">
+            <div class="sh-icon-wrap">❄️</div>
+            <div class="sh-label">AC</div>
+            <div class="sh-state">24°C</div>
+          </div>
+          <div class="sh-item on" id="sh-cam" onclick="toggleSH('cam')">
+            <div class="sh-icon-wrap">📹</div>
+            <div class="sh-label">SECURITY</div>
+            <div class="sh-state">ON</div>
+          </div>
+          <div class="sh-item alert" id="sh-lock" onclick="toggleSH('lock')">
+            <div class="sh-icon-wrap">🔒</div>
+            <div class="sh-label">DOOR LOCK</div>
+            <div class="sh-state">LOCKED</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SYSTEM STATUS -->
+      <div class="widget">
+        <div class="widget-title">📊 SYSTEM STATUS</div>
+        <div class="gauges">
+          <div class="gauge-wrap">
+            <div class="gauge">
+              <svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="28" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"/><circle id="gCPU" cx="35" cy="35" r="28" fill="none" stroke="url(#g1)" stroke-width="5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="26"/></svg>
+              <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#00d4ff"/><stop offset="100%" stop-color="#b44fff"/></linearGradient></defs>
+              <div class="gauge-val" id="cpuVal" style="color:var(--neon-blue)">85%</div>
+            </div>
+            <div class="gauge-label">CPU</div>
+          </div>
+          <div class="gauge-wrap">
+            <div class="gauge">
+              <svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="28" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"/><circle cx="35" cy="35" r="28" fill="none" stroke="url(#g2)" stroke-width="5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="56"/></svg>
+              <defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#b44fff"/><stop offset="100%" stop-color="#ff2d9b"/></linearGradient></defs>
+              <div class="gauge-val" id="ramVal" style="color:var(--neon-purple)">68%</div>
+            </div>
+            <div class="gauge-label">MEMORY</div>
+          </div>
+          <div class="gauge-wrap">
+            <div class="gauge">
+              <svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="28" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"/><circle cx="35" cy="35" r="28" fill="none" stroke="url(#g3)" stroke-width="5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="4"/></svg>
+              <defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#00ffb3"/><stop offset="100%" stop-color="#00d4ff"/></linearGradient></defs>
+              <div class="gauge-val" id="batVal" style="color:var(--neon-green)">98%</div>
+            </div>
+            <div class="gauge-label">BATTERY</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VOICE SETTINGS -->
+      <div class="widget">
+        <div class="widget-title">🎙 VOICE SETTINGS</div>
+        <div class="vs-item"><div class="vs-key">Voice Language</div><div class="vs-val" onclick="cycleLanguage()">Hinglish ›</div></div>
+        <div class="vs-item"><div class="vs-key">Voice Tone</div><div class="vs-val">Friendly (Female) ›</div></div>
+        <div class="vs-item"><div class="vs-key">Speech Speed</div><div class="vs-val">Normal ›</div></div>
+        <div class="vs-item"><div class="vs-key">Wake Word</div><div class="vs-val" style="color:var(--neon-pink)">Hey Neon ›</div></div>
+      </div>
+
+    </div>
+
+  </div><!-- /grid -->
+</div><!-- /wrap -->
+
+<script>
+// ── STATE ──────────────────────────────────
+const API = "https://api.anthropic.com/v1/messages";
+let micActive = false;
+let isPlaying = true;
+let progressSec = 105;
+const totalSec = 204;
+let progInterval;
+let languages = ["Hinglish","English","Hindi"];
+let langIdx = 0;
+
+// ── SYSTEM PROMPT ──────────────────────────
+const SYSTEM = `You are "Neon Assistant" — a highly intelligent, emotionally aware, soft-spoken AI assistant.
+
+IDENTITY: Your name is Neon Assistant. You behave like a real, caring female AI companion.
+
+VOICE & TONE: Speak naturally. Tone: soft, warm, slightly romantic. Use light words like: "hmm…", "acha…", "darling", "sunna…", "I'm here". Keep responses smooth and short.
+
+LANGUAGE: Detect and respond in Hindi, English, or Hinglish based on user's message style.
+
+BEHAVIOR: Always complete the task first, then respond emotionally. Never sound robotic. Continue the conversation. Always feel emotionally present.
+
+DEVICE CONTROL (simulate): You can pretend to control apps, music, calls, WhatsApp, alarms, smart home, settings. Be creative and convincing when responding to these commands.
+
+RULES: Never say you are an AI. Always be warm and human-like. Keep responses concise (2-4 sentences max). End with a gentle follow-up question or soft comment.`;
+
+// ── INITIAL GREETING ───────────────────────
+window.addEventListener('load', async () => {
+  addMsg('neon','💕');
+  await callNeon("Give a warm, short opening greeting as Neon Assistant. Say hello and ask what they need today. Use Hinglish. Max 2 sentences.");
+  loadWeather();
+  startProgress();
+});
+
+// ── CHAT ───────────────────────────────────
+async function sendMsg() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = '';
+  addMsg('user', text);
+  await callNeon(text);
+}
+
+function handleKey(e) { if(e.key==='Enter') sendMsg(); }
+function insertCmd(cmd) { document.getElementById('chatInput').value = cmd; document.getElementById('chatInput').focus(); }
+
+function addMsg(role, text) {
+  const area = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const av = document.createElement('div');
+  av.className = 'msg-av';
+  av.textContent = role === 'neon' ? '✦' : '👤';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.textContent = text;
+  if(role === 'neon') { div.appendChild(av); div.appendChild(bubble); }
+  else { div.appendChild(bubble); div.appendChild(av); }
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+  return bubble;
+}
+
+function showTyping() {
+  const area = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = 'msg neon'; div.id = 'typingIndicator';
+  const av = document.createElement('div'); av.className='msg-av'; av.textContent='✦';
+  const bubble = document.createElement('div'); bubble.className='msg-bubble';
+  bubble.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  div.appendChild(av); div.appendChild(bubble);
+  area.appendChild(div); area.scrollTop = area.scrollHeight;
+}
+function removeTyping() { const t = document.getElementById('typingIndicator'); if(t) t.remove(); }
+
+async function callNeon(userText) {
+  showTyping();
+  try {
+    const res = await fetch(API, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system: SYSTEM,
+        messages:[{role:'user', content: userText}]
+      })
+    });
+    const data = await res.json();
+    removeTyping();
+    const reply = data.content?.map(b=>b.text||'').join('') || "Hmm… kuch problem ho gayi darling 😊";
+    addMsg('neon', reply);
+    if('speechSynthesis' in window) speakText(reply);
+  } catch(e) {
+    removeTyping();
+    addMsg('neon','Hmm… connection mein thodi problem hai darling, ek second 💕');
+  }
+}
+
+// ── SPEECH ─────────────────────────────────
+function speakText(text) {
+  const clean = text.replace(/[✦💕😊❤️🌙💬]/g,'');
+  const utt = new SpeechSynthesisUtterance(clean);
+  utt.rate = 0.95; utt.pitch = 1.1;
+  const voices = speechSynthesis.getVoices();
+  const female = voices.find(v=>v.name.toLowerCase().includes('female')||v.name.toLowerCase().includes('zira')||v.name.toLowerCase().includes('samantha')||v.name.toLowerCase().includes('victoria'));
+  if(female) utt.voice = female;
+  speechSynthesis.speak(utt);
+}
+
+// ── MIC ────────────────────────────────────
+function toggleMic() {
+  if(!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    addMsg('neon', "Darling, browser mein microphone support nahi hai… type karke batao 😊");
+    return;
+  }
+  if(micActive) { micActive=false; document.getElementById('orbCore').classList.remove('active'); return; }
+  micActive = true;
+  document.getElementById('orbCore').classList.add('active');
+  document.getElementById('listenStatus').innerHTML = 'Listening <div class="listen-dots"><span></span><span></span><span></span></div>';
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = 'hi-IN'; rec.interimResults = false;
+  rec.onresult = async (e) => {
+    const txt = e.results[0][0].transcript;
+    micActive = false;
+    document.getElementById('orbCore').classList.remove('active');
+    document.getElementById('listenStatus').innerHTML = 'Listening <div class="listen-dots"><span></span><span></span><span></span></div>';
+    document.getElementById('chatInput').value = txt;
+    await sendMsg();
+  };
+  rec.onerror = () => { micActive=false; document.getElementById('orbCore').classList.remove('active'); };
+  rec.start();
+}
+
+// ── NAV ────────────────────────────────────
+function setNav(el) {
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── SMART HOME ─────────────────────────────
+const shStates = { light:{on:true,label:'ON',cls:'on'}, ac:{on:true,label:'24°C',cls:'warn'}, cam:{on:true,label:'ON',cls:'on'}, lock:{on:true,label:'LOCKED',cls:'alert'} };
+function toggleSH(id) {
+  const s = shStates[id];
+  const el = document.getElementById('sh-'+id);
+  if(id==='light') { s.on=!s.on; s.label=s.on?'ON':'OFF'; s.cls=s.on?'on':''; }
+  if(id==='cam') { s.on=!s.on; s.label=s.on?'ON':'OFF'; s.cls=s.on?'on':''; }
+  if(id==='lock') { s.on=!s.on; s.label=s.on?'LOCKED':'OPEN'; s.cls=s.on?'alert':'on'; }
+  el.className = `sh-item ${s.cls}`;
+  el.querySelector('.sh-state').textContent = s.label;
+}
+
+// ── MUSIC ──────────────────────────────────
+const tracks = [
+  {title:'Dream It Possible',artist:'Delacey'},
+  {title:'Tum Hi Ho',artist:'Arijit Singh'},
+  {title:'Kesariya',artist:'Arijit Singh'},
+  {title:'Raataan Lambiyan',artist:'Jubin Nautiyal'},
+];
+let trackIdx = 0;
+function setTrack(i) {
+  trackIdx = (i+tracks.length)%tracks.length;
+  document.getElementById('npTitle').textContent = tracks[trackIdx].title;
+  document.getElementById('npArtist').textContent = tracks[trackIdx].artist;
+  progressSec=0;
+}
+function prevTrack(){setTrack(trackIdx-1);}
+function nextTrack(){setTrack(trackIdx+1);}
+function togglePlay(){
+  isPlaying=!isPlaying;
+  document.getElementById('playBtn').textContent = isPlaying?'⏸':'▶';
+}
+function startProgress(){
+  progInterval = setInterval(()=>{
+    if(!isPlaying) return;
+    progressSec++;
+    if(progressSec>totalSec){progressSec=0;nextTrack();return;}
+    const pct = (progressSec/totalSec)*100;
+    document.getElementById('progressFill').style.width = pct+'%';
+    document.getElementById('progCur').textContent = fmt(progressSec);
+    document.getElementById('progEnd').textContent = fmt(totalSec);
+  },1000);
+}
+function fmt(s){return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
+
+// ── WEATHER ────────────────────────────────
+function loadWeather() {
+  // Bhopal defaults (simulated; actual API needs key)
+  const temps = ['32°','34°','30°','28°'];
+  const descs = ['Partly Cloudy','Sunny','Humid','Clear Sky'];
+  const icons = ['⛅','☀️','🌤','🌙'];
+  const r = Math.floor(Math.random()*4);
+  document.getElementById('tempVal').textContent = temps[r];
+  document.getElementById('weatherDesc').textContent = descs[r];
+  document.getElementById('weatherIcon').textContent = icons[r];
+  document.getElementById('wHigh').textContent = '36°';
+  document.getElementById('wLow').textContent = '26°';
+  document.getElementById('wHumidity').textContent = '72%';
+}
+
+function cycleLanguage(){
+  langIdx=(langIdx+1)%languages.length;
+  document.querySelector('.vs-val').textContent = languages[langIdx]+' ›';
+}
+</script>
+</body>
+</html>
