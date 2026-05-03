@@ -32,7 +32,6 @@ outputType = "console"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd server && node -r ts-node/register index.ts"
-waitForPort = 3001
 
 [[workflows.workflow]]
 name = "Start Frontend"
@@ -43,7 +42,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "CI=1 npx expo start --port 5000 --web"
+args = "npx expo start --port 5000 --web"
 waitForPort = 5000
 
 [[ports]]
