@@ -1,12 +1,12 @@
 import { QueryClient } from '@tanstack/react-query';
 import { Platform } from 'react-native';
-import Constants from 'expo-constants';
 
 export function getApiUrl(): string {
+  if (Platform.OS === 'web') return '';
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
   if (envUrl) return envUrl;
-  if (Platform.OS === 'android') return 'http://10.0.2.2:3001';
-  return 'http://localhost:3001';
+  if (Platform.OS === 'android') return 'http://10.0.2.2:5000';
+  return 'http://localhost:5000';
 }
 
 export async function apiRequest(
